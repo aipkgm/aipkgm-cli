@@ -1,3 +1,9 @@
 <Solution>
-  <Project Path="src/aipkgm.cli/aipkgm.cli.csproj" Id="ef858127-ab92-4c03-b396-54dc6c03297a" />
+  <Folder Name="/.solution/">
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/.tests/">
+    <Project Path="tests/aipkgm.Tests/aipkgm.Tests.csproj" />
+  </Folder>
+  <Project Path="src/aipkgm/aipkgm.csproj" />
 </Solution>

@@ -1,0 +1,42 @@
+{
+  "schemaVersion": "1.0",
+  "id": "company.csharp-development",
+  "version": "0.1.0",
+  "name": "C# Development",
+  "description": "Canonical package of reusable AI development artifacts for C# and .NET repositories.",
+  "publisher": "company",
+  "authors": [
+    "Platform Team"
+  ],
+  "license": "MIT",
+  "documentation": "https://example.com/packages/company.csharp-development",
+  "tags": [
+    "csharp",
+    "dotnet",
+    "copilot"
+  ],
+  "artifacts": [
+    {
+      "id": "global-instructions",
+      "kind": "instruction",
+      "path": "artifacts/instructions/copilot-instructions.md",
+      "instructionScope": "global"
+    },
+    {
+      "id": "documentation-instructions",
+      "kind": "instruction",
+      "path": "artifacts/instructions/documentation.instructions.md",
+      "instructionScope": "additional"
+    },
+    {
+      "id": "feature-agent",
+      "kind": "agent",
+      "path": "artifacts/agents/feature-implementation.agent.md"
+    },
+    {
+      "id": "design-command-skill",
+      "kind": "skill",
+      "path": "artifacts/skills/design-command"
+    }
+  ]
+}
