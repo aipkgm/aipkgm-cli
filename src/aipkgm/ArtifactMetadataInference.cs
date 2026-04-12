@@ -11,21 +11,34 @@ internal sealed class ArtifactMetadataInference
             throw new ArgumentException("Artifact path is required.", nameof(relativePath));
         }
 
-        if (kind != ArtifactKind.Instruction)
+        var normalizedPath = relativePath.Replace('\\', '/');
+
+        if (kind == ArtifactKind.Instruction)
         {
+            if (IsKnownGlobalInstructionPath(normalizedPath))
+            {
+                return new ArtifactMetadataInferenceResult(InstructionScope.Global, null);
+            }
+
+            if (LooksLikeAdditionalInstruction(normalizedPath))
+            {
+                return new ArtifactMetadataInferenceResult(InstructionScope.Additional, null);
+            }
+
             return ArtifactMetadataInferenceResult.Empty;
         }
 
-        var normalizedPath = relativePath.Replace('\\', '/');
-
-        if (IsKnownGlobalInstructionPath(normalizedPath))
+        if (kind == ArtifactKind.Agent)
         {
-            return new ArtifactMetadataInferenceResult(InstructionScope.Global);
-        }
+            if (IsKnownGlobalAgentPath(normalizedPath))
+            {
+                return new ArtifactMetadataInferenceResult(null, AgentScope.Global);
+            }
 
-        if (LooksLikeAdditionalInstruction(normalizedPath))
-        {
-            return new ArtifactMetadataInferenceResult(InstructionScope.Additional);
+            if (LooksLikeAdditionalAgent(normalizedPath))
+            {
+                return new ArtifactMetadataInferenceResult(null, AgentScope.Additional);
+            }
         }
 
         return ArtifactMetadataInferenceResult.Empty;
@@ -48,9 +61,33 @@ internal sealed class ArtifactMetadataInference
         var segments = normalizedPath.Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         return segments.Any(static segment => string.Equals(segment, "instructions", StringComparison.OrdinalIgnoreCase));
     }
+
+    private static bool IsKnownGlobalAgentPath(string normalizedPath)
+    {
+        if (normalizedPath.Contains('/', StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        return string.Equals(normalizedPath, "agents.md", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(normalizedPath, "claude.md", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(normalizedPath, "gemini.md", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool LooksLikeAdditionalAgent(string normalizedPath)
+    {
+        var fileName = Path.GetFileName(normalizedPath);
+        if (fileName.EndsWith(".agent.md", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        var segments = normalizedPath.Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return segments.Any(static segment => string.Equals(segment, "agents", StringComparison.OrdinalIgnoreCase));
+    }
 }
 
-internal sealed record ArtifactMetadataInferenceResult(InstructionScope? InstructionScope)
+internal sealed record ArtifactMetadataInferenceResult(InstructionScope? InstructionScope, AgentScope? AgentScope)
 {
-    public static ArtifactMetadataInferenceResult Empty { get; } = new((InstructionScope?)null);
+    public static ArtifactMetadataInferenceResult Empty { get; } = new((InstructionScope?)null, (AgentScope?)null);
 }

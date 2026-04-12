@@ -5,4 +5,7 @@ public sealed record ArtifactManifest(
     ArtifactKind Kind,
     string Path,
     string? Integrity = null,
-    InstructionScope? InstructionScope = null);
+    InstructionScope? InstructionScope = null,
+    AgentScope? AgentScope = null,
+    AgentRole? AgentRole = null,
+    IReadOnlyList<string>? AppliesTo = null);

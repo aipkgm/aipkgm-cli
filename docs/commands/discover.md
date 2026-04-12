@@ -16,13 +16,17 @@ with entries grouped by type. Skills are detected at the directory level — a d
 containing a `SKILL.md` is registered as a single skill artifact, and its contents are not
 scanned individually. Unclassified files appear under the `unknown` type.
 
+The canonical reference for artifact kinds, detection rules, and planned taxonomy changes is
+[`docs/concepts/artifacts.md`](../concepts/artifacts.md).
+
 By default, the output file name is `<name>.discover.json`. If `--name` is omitted,
 `name` is generated from local timestamp format `yyyyMMddHHmm`.
 
 When `--infer` is enabled, `discover` adds optional inferred metadata when the signal is strong.
 In the current implementation this primarily means `instructionScope` for instruction files,
 for example `global` for a known repository-wide instruction file and `additional` for
-supplementary instruction files.
+supplementary instruction files. It also infers `agentScope`, including `global` for
+reserved root files such as `agents.md`, `claude.md`, and `gemini.md`.
 
 ## Options
 
@@ -32,7 +36,7 @@ supplementary instruction files.
 | `--name <name>` | `-n` | No | `<yyyyMMddHHmm>` | Output file name prefix used in `<name>.discover.json`. |
 | `--output-dir <directory>` | `--outdir`, `-o` | No | `<source>` | Output directory where `<name>.discover.json` is written. |
 | `--stdout` | — | No | `false` | Write the discover JSON to standard output instead of creating a file. |
-| `--infer` | — | No | `false` | Infer optional artifact metadata such as `instructionScope` when the signal is strong. |
+| `--infer` | — | No | `false` | Infer optional artifact metadata such as `instructionScope` and `agentScope` when the signal is strong. |
 
 ## Examples
 
@@ -61,7 +65,7 @@ aipkgm discover --source ./my-artifacts --name repo --output-dir ./reports
 3. Recursively scans all files in the directory.
 4. Files inside a skill directory are skipped — the skill is registered as a directory-level artifact.
 5. Classifies remaining files by kind using naming conventions and folder structure.
-6. Optionally infers additional metadata such as `instructionScope` when `--infer` is enabled.
+6. Optionally infers additional metadata such as `instructionScope` and `agentScope` when `--infer` is enabled.
 7. Unclassified files are grouped under the `unknown` type.
 8. Resolves the output name from `--name` or local timestamp `yyyyMMddHHmm`.
 9. Resolves the output directory from `--output-dir` (or `--outdir` / `-o`) or defaults to source.
@@ -89,3 +93,4 @@ aipkgm discover --source ./my-artifacts --name repo --output-dir ./reports
 - [`aipkgm bundle`](bundle.md) — Generate `aipkgm.bundle.json` from discovered artifacts.
 - [`aipkgm pack`](pack.md) — Produce the final `.aipkg` package from `aipkgm.bundle.json`.
 - [`aipkgm index`](index.md) — Generate an index from packaged files.
+- [`Artifact taxonomy and roadmap`](../concepts/artifacts.md) — Current classification rules and planned model evolution.

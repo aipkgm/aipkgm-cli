@@ -83,7 +83,8 @@ internal sealed class DiscoverCommandHandler
                     new ArtifactIndexEntry(
                         relativePath,
                         resolvedClassification.Source,
-                        metadata.InstructionScope is null ? null : InstructionScopeNames.ToValue(metadata.InstructionScope.Value)));
+                        metadata.InstructionScope is null ? null : InstructionScopeNames.ToValue(metadata.InstructionScope.Value),
+                        metadata.AgentScope is null ? null : AgentScopeNames.ToValue(metadata.AgentScope.Value)));
             }
             else
             {
@@ -222,6 +223,12 @@ internal sealed class DiscoverCommandHandler
 
     private static bool TryClassifyByFileName(string relativePath, out ArtifactClassification? classification)
     {
+        if (IsKnownGlobalAgentPath(relativePath))
+        {
+            classification = new ArtifactClassification(ArtifactKind.Agent, "root-filename");
+            return true;
+        }
+
         var fileName = Path.GetFileName(relativePath);
 
         if (fileName.EndsWith(".instructions.md", StringComparison.OrdinalIgnoreCase)
@@ -254,6 +261,19 @@ internal sealed class DiscoverCommandHandler
         return false;
     }
 
+    private static bool IsKnownGlobalAgentPath(string relativePath)
+    {
+        var normalizedPath = relativePath.Replace('\\', '/');
+        if (normalizedPath.Contains('/', StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        return string.Equals(normalizedPath, "agents.md", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(normalizedPath, "claude.md", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(normalizedPath, "gemini.md", StringComparison.OrdinalIgnoreCase);
+    }
+
     private static string ResolveOutputPath(string sourceDirectory, string? outputDirectory, string? name)
     {
         var resolvedName = string.IsNullOrWhiteSpace(name)
@@ -284,4 +304,4 @@ internal sealed record ArtifactIndexFile(
     string Output,
     IReadOnlyDictionary<string, IReadOnlyList<ArtifactIndexEntry>> Artifacts);
 
-internal sealed record ArtifactIndexEntry(string Path, string Source, string? InstructionScope = null);
+internal sealed record ArtifactIndexEntry(string Path, string Source, string? InstructionScope = null, string? AgentScope = null);

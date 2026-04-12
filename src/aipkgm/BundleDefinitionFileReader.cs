@@ -143,6 +143,43 @@ internal sealed class BundleDefinitionFileReader
             {
                 throw new InvalidOperationException($"bundle.artifacts[].instructionScope is only valid for instruction '{artifact.Id}'.");
             }
+
+            if (artifact.Kind != ArtifactKind.Agent && artifact.AgentScope is not null)
+            {
+                throw new InvalidOperationException($"bundle.artifacts[].agentScope is only valid for agent '{artifact.Id}'.");
+            }
+
+            if (artifact.Kind != ArtifactKind.Agent && artifact.AgentRole is not null)
+            {
+                throw new InvalidOperationException($"bundle.artifacts[].agentRole is only valid for agent '{artifact.Id}'.");
+            }
+
+            if (artifact.Kind != ArtifactKind.Agent && artifact.AppliesTo is not null)
+            {
+                throw new InvalidOperationException($"bundle.artifacts[].appliesTo is only valid for agent '{artifact.Id}'.");
+            }
+
+            if (artifact.Kind == ArtifactKind.Agent && artifact.AppliesTo is not null)
+            {
+                if (artifact.AppliesTo.Count == 0)
+                {
+                    throw new InvalidOperationException($"bundle.artifacts[].appliesTo must contain at least one entry for agent '{artifact.Id}'.");
+                }
+
+                var seenPatterns = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var pattern in artifact.AppliesTo)
+                {
+                    if (string.IsNullOrWhiteSpace(pattern))
+                    {
+                        throw new InvalidOperationException($"bundle.artifacts[].appliesTo entries must be non-empty for agent '{artifact.Id}'.");
+                    }
+
+                    if (!seenPatterns.Add(pattern))
+                    {
+                        throw new InvalidOperationException($"bundle.artifacts[].appliesTo entry '{pattern}' is duplicated for agent '{artifact.Id}'.");
+                    }
+                }
+            }
         }
     }
 
@@ -174,17 +211,44 @@ internal sealed class BundleDefinitionFileReader
             throw new InvalidOperationException($"bundle.artifacts[].instructionScope '{data.InstructionScope}' is not supported.");
         }
 
+        if (!string.IsNullOrWhiteSpace(data.AgentScope)
+            && !AgentScopeNames.TryParse(data.AgentScope, out var _))
+        {
+            throw new InvalidOperationException($"bundle.artifacts[].agentScope '{data.AgentScope}' is not supported.");
+        }
+
+        if (!string.IsNullOrWhiteSpace(data.AgentRole)
+            && !AgentRoleNames.TryParse(data.AgentRole, out var _))
+        {
+            throw new InvalidOperationException($"bundle.artifacts[].agentRole '{data.AgentRole}' is not supported.");
+        }
+
         InstructionScope? instructionScope = null;
         if (InstructionScopeNames.TryParse(data.InstructionScope, out var parsedInstructionScope))
         {
             instructionScope = parsedInstructionScope;
         }
 
+        AgentScope? agentScope = null;
+        if (AgentScopeNames.TryParse(data.AgentScope, out var parsedAgentScope))
+        {
+            agentScope = parsedAgentScope;
+        }
+
+        AgentRole? agentRole = null;
+        if (AgentRoleNames.TryParse(data.AgentRole, out var parsedAgentRole))
+        {
+            agentRole = parsedAgentRole;
+        }
+
         return new BundleArtifactDefinition(
             data.Id ?? string.Empty,
             kind,
             data.Path ?? string.Empty,
-            instructionScope);
+            instructionScope,
+            agentScope,
+            agentRole,
+            data.AppliesTo?.Where(static value => value is not null).Select(static value => value!).ToList());
     }
 }
 
@@ -199,7 +263,10 @@ internal sealed record BundleArtifactDefinition(
     string Id,
     ArtifactKind Kind,
     string Path,
-    InstructionScope? InstructionScope);
+    InstructionScope? InstructionScope,
+    AgentScope? AgentScope,
+    AgentRole? AgentRole = null,
+    IReadOnlyList<string>? AppliesTo = null);
 
 internal sealed record BundleManifestMetadata(
     string Id,
@@ -247,6 +314,15 @@ internal sealed record BundleArtifactData
 
     [JsonPropertyName("instructionScope")]
     public string? InstructionScope { get; init; }
+
+    [JsonPropertyName("agentScope")]
+    public string? AgentScope { get; init; }
+
+    [JsonPropertyName("agentRole")]
+    public string? AgentRole { get; init; }
+
+    [JsonPropertyName("appliesTo")]
+    public List<string>? AppliesTo { get; init; }
 }
 
 internal sealed record BundleManifestMetadataData

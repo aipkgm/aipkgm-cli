@@ -137,6 +137,28 @@ public sealed class AddCommandTests
     }
 
     [TestMethod]
+    public void Run_AddWithGlobalAgent_InstallsItAtRepositoryRoot()
+    {
+        var repositoryPath = CreateInitializedRepository();
+        var packagePath = CreatePackageWithGlobalAgent();
+
+        CliEntrypoint.Run(["add", "--package", packagePath, "--path", repositoryPath, "--target", "copilot"]);
+
+        Assert.IsTrue(File.Exists(Path.Combine(repositoryPath, "claude.md")));
+    }
+
+    [TestMethod]
+    public void Run_AddWithAdditionalAgent_InstallsItUnderTargetAgentsDirectory()
+    {
+        var repositoryPath = CreateInitializedRepository();
+        var packagePath = CreatePackageWithAdditionalAgent();
+
+        CliEntrypoint.Run(["add", "--package", packagePath, "--path", repositoryPath, "--target", "copilot"]);
+
+        Assert.IsTrue(File.Exists(Path.Combine(repositoryPath, ".github", "agents", "reviewer.agent.md")));
+    }
+
+    [TestMethod]
     public void Run_AddWithValidInputs_CreatesGlobalConfigFile()
     {
         var repositoryPath = CreateInitializedRepository();
@@ -396,6 +418,66 @@ public sealed class AddCommandTests
             ]);
 
         var packagePath = Path.Combine(_workspacePath, "packages", "bundle-multi.aipkg");
+        var writer = new AipkgPackageWriter();
+        writer.Write(sourceDirectory, manifest, packagePath);
+
+        return packagePath;
+    }
+
+    private string CreatePackageWithGlobalAgent()
+    {
+        var sourceDirectory = Path.Combine(_workspacePath, "package-src-agent-global");
+        Directory.CreateDirectory(sourceDirectory);
+        File.WriteAllText(Path.Combine(sourceDirectory, "claude.md"), "# claude global agent");
+
+        var manifest = new PackageManifest(
+            "1.0",
+            "company.bundle.agent.global",
+            "1.2.3",
+            "Bundle Agent Global",
+            null,
+            null,
+            [],
+            null,
+            null,
+            null,
+            null,
+            null,
+            [],
+            [],
+            [new ArtifactManifest("claude-root", ArtifactKind.Agent, "claude.md", AgentScope: AgentScope.Global)]);
+
+        var packagePath = Path.Combine(_workspacePath, "packages", "bundle-agent-global.aipkg");
+        var writer = new AipkgPackageWriter();
+        writer.Write(sourceDirectory, manifest, packagePath);
+
+        return packagePath;
+    }
+
+    private string CreatePackageWithAdditionalAgent()
+    {
+        var sourceDirectory = Path.Combine(_workspacePath, "package-src-agent-additional");
+        Directory.CreateDirectory(Path.Combine(sourceDirectory, "artifacts", "agents"));
+        File.WriteAllText(Path.Combine(sourceDirectory, "artifacts", "agents", "reviewer.agent.md"), "# reviewer agent");
+
+        var manifest = new PackageManifest(
+            "1.0",
+            "company.bundle.agent.additional",
+            "1.2.3",
+            "Bundle Agent Additional",
+            null,
+            null,
+            [],
+            null,
+            null,
+            null,
+            null,
+            null,
+            [],
+            [],
+            [new ArtifactManifest("reviewer", ArtifactKind.Agent, "artifacts/agents/reviewer.agent.md", AgentScope: AgentScope.Additional)]);
+
+        var packagePath = Path.Combine(_workspacePath, "packages", "bundle-agent-additional.aipkg");
         var writer = new AipkgPackageWriter();
         writer.Write(sourceDirectory, manifest, packagePath);
 

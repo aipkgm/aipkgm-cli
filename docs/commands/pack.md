@@ -16,8 +16,10 @@ uses the explicit `artifacts` array and manifest metadata stored in that bundle 
 and writes the final `.aipkg` archive.
 
 `pack` does not perform discovery or inference.
-If metadata such as `instructionScope` is required, it must already be present in `aipkgm.bundle.json`
-through manual editing or through `discover --infer` / `bundle --infer` earlier in the workflow.
+If metadata such as `instructionScope` or `agentScope` is required, it must already be present in
+`aipkgm.bundle.json` through manual editing or through `discover --infer` / `bundle --infer`
+earlier in the workflow. Additional declarative agent metadata such as `agentRole` and `appliesTo`
+is preserved during packaging but is not inferred automatically.
 
 ## Options
 

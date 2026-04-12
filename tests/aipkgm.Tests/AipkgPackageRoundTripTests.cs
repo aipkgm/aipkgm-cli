@@ -83,6 +83,43 @@ public sealed class AipkgPackageRoundTripTests
     }
 
     [TestMethod]
+    public void WriteThenRead_WithGlobalAgent_RoundTripsAgentScope()
+    {
+        var sourceDir = Path.Combine(_workspacePath, "src-global-agent");
+        Directory.CreateDirectory(sourceDir);
+        File.WriteAllText(Path.Combine(sourceDir, "claude.md"), "# claude root agent");
+
+        var manifest = new PackageManifest(
+            "1.0",
+            "company.global-agent",
+            "1.0.0",
+            "Global Agent",
+            null,
+            null,
+            [],
+            null,
+            null,
+            null,
+            null,
+            null,
+            [],
+            [],
+            [new ArtifactManifest("claude-root", ArtifactKind.Agent, "claude.md", AgentScope: AgentScope.Global, AgentRole: AgentRole.Primary, AppliesTo: ["**"])]);
+
+        var packagePath = Path.Combine(_workspacePath, "out", "global-agent.aipkg");
+        var writer = new AipkgPackageWriter();
+        var reader = new AipkgPackageReader();
+
+        writer.Write(sourceDir, manifest, packagePath);
+        var read = reader.Read(packagePath);
+
+        var agentArtifact = read.Manifest.Artifacts.Single(artifact => artifact.Id == "claude-root");
+        Assert.AreEqual(AgentScope.Global, agentArtifact.AgentScope);
+        Assert.AreEqual(AgentRole.Primary, agentArtifact.AgentRole);
+        CollectionAssert.AreEqual(new[] { "**" }, agentArtifact.AppliesTo!.ToArray());
+    }
+
+    [TestMethod]
     public void Write_WhenSkillDoesNotFollowAgentSkillsSpec_Throws()
     {
         var sourceDir = Path.Combine(_workspacePath, "src");

@@ -98,6 +98,9 @@ public static partial class ManifestValidator
             }
 
             ValidateInstructionScope(artifact, errors);
+            ValidateAgentScope(artifact, errors);
+            ValidateAgentRole(artifact, errors);
+            ValidateAppliesTo(artifact, errors);
         }
     }
 
@@ -117,6 +120,89 @@ public static partial class ManifestValidator
         {
             errors.Add($"artifact.instructionScope is only valid for instruction '{artifact.Id}'.");
         }
+    }
+
+    private static void ValidateAgentScope(ArtifactManifest artifact, List<string> errors)
+    {
+        if (artifact.Kind == ArtifactKind.Agent)
+        {
+            if (artifact.AgentScope is AgentScope.Global && !IsRecognizedGlobalAgentPath(artifact.Path))
+            {
+                errors.Add($"artifact.path '{artifact.Path}' is not a supported global agent file for '{artifact.Id}'.");
+            }
+
+            return;
+        }
+
+        if (artifact.AgentScope is not null)
+        {
+            errors.Add($"artifact.agentScope is only valid for agent '{artifact.Id}'.");
+        }
+    }
+
+    private static void ValidateAgentRole(ArtifactManifest artifact, List<string> errors)
+    {
+        if (artifact.Kind == ArtifactKind.Agent)
+        {
+            return;
+        }
+
+        if (artifact.AgentRole is not null)
+        {
+            errors.Add($"artifact.agentRole is only valid for agent '{artifact.Id}'.");
+        }
+    }
+
+    private static void ValidateAppliesTo(ArtifactManifest artifact, List<string> errors)
+    {
+        if (artifact.Kind != ArtifactKind.Agent)
+        {
+            if (artifact.AppliesTo is not null)
+            {
+                errors.Add($"artifact.appliesTo is only valid for agent '{artifact.Id}'.");
+            }
+
+            return;
+        }
+
+        if (artifact.AppliesTo is null)
+        {
+            return;
+        }
+
+        if (artifact.AppliesTo.Count == 0)
+        {
+            errors.Add($"artifact.appliesTo must contain at least one entry for agent '{artifact.Id}'.");
+            return;
+        }
+
+        var seenPatterns = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var pattern in artifact.AppliesTo)
+        {
+            if (string.IsNullOrWhiteSpace(pattern))
+            {
+                errors.Add($"artifact.appliesTo entries must be non-empty for agent '{artifact.Id}'.");
+                continue;
+            }
+
+            if (!seenPatterns.Add(pattern))
+            {
+                errors.Add($"artifact.appliesTo entry '{pattern}' is duplicated for agent '{artifact.Id}'.");
+            }
+        }
+    }
+
+    private static bool IsRecognizedGlobalAgentPath(string path)
+    {
+        var normalizedPath = path.Replace('\\', '/');
+        if (normalizedPath.Contains('/', StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        return string.Equals(normalizedPath, "agents.md", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(normalizedPath, "claude.md", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(normalizedPath, "gemini.md", StringComparison.OrdinalIgnoreCase);
     }
 
     private static void ValidateMetadata(PackageManifest manifest, List<string> errors)

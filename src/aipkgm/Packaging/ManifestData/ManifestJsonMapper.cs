@@ -69,7 +69,10 @@ internal static class ManifestJsonMapper
             ParseArtifactKind(data.Kind),
             data.Path ?? string.Empty,
             data.Integrity,
-            ParseInstructionScope(data.InstructionScope));
+            ParseInstructionScope(data.InstructionScope),
+            ParseAgentScope(data.AgentScope),
+            ParseAgentRole(data.AgentRole),
+            data.AppliesTo?.Where(static value => value is not null).Select(static value => value!).ToList());
     }
 
     private static ArtifactManifestData ToData(ArtifactManifest artifact)
@@ -80,7 +83,10 @@ internal static class ManifestJsonMapper
             Kind = artifact.Kind.ToString().ToLowerInvariant(),
             Path = artifact.Path,
             Integrity = artifact.Integrity,
-            InstructionScope = artifact.InstructionScope?.ToString().ToLowerInvariant()
+            InstructionScope = artifact.InstructionScope?.ToString().ToLowerInvariant(),
+            AgentScope = artifact.AgentScope?.ToString().ToLowerInvariant(),
+            AgentRole = artifact.AgentRole?.ToString().ToLowerInvariant(),
+            AppliesTo = artifact.AppliesTo?.ToList()
         };
     }
 
@@ -113,6 +119,36 @@ internal static class ManifestJsonMapper
             "global" => InstructionScope.Global,
             "additional" => InstructionScope.Additional,
             _ => throw new InvalidDataException($"artifact.instructionScope '{value}' is not supported.")
+        };
+    }
+
+    private static AgentScope? ParseAgentScope(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        return value.ToLowerInvariant() switch
+        {
+            "global" => AgentScope.Global,
+            "additional" => AgentScope.Additional,
+            _ => throw new InvalidDataException($"artifact.agentScope '{value}' is not supported.")
+        };
+    }
+
+    private static AgentRole? ParseAgentRole(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        return value.ToLowerInvariant() switch
+        {
+            "primary" => AgentRole.Primary,
+            "subagent" => AgentRole.Subagent,
+            _ => throw new InvalidDataException($"artifact.agentRole '{value}' is not supported.")
         };
     }
 }

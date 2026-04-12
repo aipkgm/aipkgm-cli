@@ -14,6 +14,9 @@ The `add` command installs artifacts from a `.aipkg` package into a repository. 
 package manifest, resolves target-specific destinations for the specified target, and copies artifacts
 to those destinations.
 
+The canonical reference for artifact kinds, metadata, and installation semantics is
+[`docs/concepts/artifacts.md`](../concepts/artifacts.md).
+
 The repository must be initialized with [`aipkgm init`](init.md) before packages can be added.
 Installation state is recorded in `.aipkgm/installations.json` for future updates.
 
@@ -59,6 +62,8 @@ aipkgm add -k ./packages/csharp-development.aipkg -p . -t copilot
 3. Reads and validates the package manifest.
 4. Resolves destination mappings for `--target` in installer code.
    - Instruction artifacts are installed under the target profile's `instructions/` directory.
+   - Agent artifacts with `agentScope = global` are installed at repository root using their reserved file name, currently `agents.md`, `claude.md`, or `gemini.md`.
+   - Other agent artifacts are installed under the target profile's `agents/` directory.
    - The reserved root instruction file for a profile (for example `.github/copilot-instructions.md` or `.cursor/instructions.md`) is not written by `add`.
 5. Builds extraction plans for each resolved mapping.
 6. Checks for destination collisions (no silent overwrite).
@@ -88,6 +93,8 @@ Unknown but valid target names use the fallback convention under `.ai/<target>/.
 
 For a package containing a single instruction, the destination is still namespaced under `instructions/` to avoid colliding with a repository-managed main instruction file.
 
+Global agent files are target-independent and are written to repository root.
+
 ## See also
 
 - [`aipkgm init`](init.md) — Initialize a repository before adding packages.
@@ -95,3 +102,4 @@ For a package containing a single instruction, the destination is still namespac
 - [`aipkgm update`](update.md) — Update previously installed packages.
 - [`aipkgm bundle`](bundle.md) — Generate a bundle definition for package creation.
 - [`aipkgm pack`](pack.md) — Create a `.aipkg` package to install.
+- [`Artifact taxonomy and roadmap`](../concepts/artifacts.md) — Current classification rules and installation design direction.

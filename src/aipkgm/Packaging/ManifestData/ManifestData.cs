@@ -75,5 +75,14 @@ internal sealed record ArtifactManifestData
 
     [JsonPropertyName("instructionScope")]
     public string? InstructionScope { get; init; }
+
+    [JsonPropertyName("agentScope")]
+    public string? AgentScope { get; init; }
+
+    [JsonPropertyName("agentRole")]
+    public string? AgentRole { get; init; }
+
+    [JsonPropertyName("appliesTo")]
+    public List<string>? AppliesTo { get; init; }
 }
 

@@ -93,6 +93,134 @@ public sealed class ManifestValidatorTests
     }
 
     [TestMethod]
+    public void Validate_WhenAgentScopeIsSetForNonAgent_ReturnsError()
+    {
+        var manifest = CreateValidManifest() with
+        {
+            Artifacts =
+            [
+                new ArtifactManifest("main", ArtifactKind.Prompt, "artifacts/prompts/main.prompt.md", AgentScope: AgentScope.Global)
+            ]
+        };
+
+        var result = ManifestValidator.Validate(manifest);
+
+        CollectionAssert.Contains(result.Errors.ToList(), "artifact.agentScope is only valid for agent 'main'.");
+    }
+
+    [TestMethod]
+    public void Validate_WhenGlobalAgentPathIsUnsupported_ReturnsError()
+    {
+        var manifest = CreateValidManifest() with
+        {
+            Artifacts =
+            [
+                new ArtifactManifest("main", ArtifactKind.Agent, "artifacts/agents/main.agent.md", AgentScope: AgentScope.Global)
+            ]
+        };
+
+        var result = ManifestValidator.Validate(manifest);
+
+        CollectionAssert.Contains(result.Errors.ToList(), "artifact.path 'artifacts/agents/main.agent.md' is not a supported global agent file for 'main'.");
+    }
+
+    [TestMethod]
+    public void Validate_WhenGlobalAgentPathIsRecognized_ReturnsValid()
+    {
+        var manifest = CreateValidManifest() with
+        {
+            Artifacts =
+            [
+                new ArtifactManifest("main", ArtifactKind.Agent, "claude.md", AgentScope: AgentScope.Global)
+            ]
+        };
+
+        var result = ManifestValidator.Validate(manifest);
+
+        Assert.IsTrue(result.IsValid);
+    }
+
+    [TestMethod]
+    public void Validate_WhenAgentRoleIsSetForNonAgent_ReturnsError()
+    {
+        var manifest = CreateValidManifest() with
+        {
+            Artifacts =
+            [
+                new ArtifactManifest("main", ArtifactKind.Prompt, "artifacts/prompts/main.prompt.md", AgentRole: AgentRole.Subagent)
+            ]
+        };
+
+        var result = ManifestValidator.Validate(manifest);
+
+        CollectionAssert.Contains(result.Errors.ToList(), "artifact.agentRole is only valid for agent 'main'.");
+    }
+
+    [TestMethod]
+    public void Validate_WhenAppliesToIsSetForNonAgent_ReturnsError()
+    {
+        var manifest = CreateValidManifest() with
+        {
+            Artifacts =
+            [
+                new ArtifactManifest("main", ArtifactKind.Prompt, "artifacts/prompts/main.prompt.md", AppliesTo: ["docs/**"])
+            ]
+        };
+
+        var result = ManifestValidator.Validate(manifest);
+
+        CollectionAssert.Contains(result.Errors.ToList(), "artifact.appliesTo is only valid for agent 'main'.");
+    }
+
+    [TestMethod]
+    public void Validate_WhenAppliesToContainsBlankEntry_ReturnsError()
+    {
+        var manifest = CreateValidManifest() with
+        {
+            Artifacts =
+            [
+                new ArtifactManifest("main", ArtifactKind.Agent, "claude.md", AgentScope: AgentScope.Global, AppliesTo: ["src/**", " "])
+            ]
+        };
+
+        var result = ManifestValidator.Validate(manifest);
+
+        CollectionAssert.Contains(result.Errors.ToList(), "artifact.appliesTo entries must be non-empty for agent 'main'.");
+    }
+
+    [TestMethod]
+    public void Validate_WhenAppliesToContainsDuplicates_ReturnsError()
+    {
+        var manifest = CreateValidManifest() with
+        {
+            Artifacts =
+            [
+                new ArtifactManifest("main", ArtifactKind.Agent, "claude.md", AgentScope: AgentScope.Global, AppliesTo: ["src/**", "src/**"])
+            ]
+        };
+
+        var result = ManifestValidator.Validate(manifest);
+
+        CollectionAssert.Contains(result.Errors.ToList(), "artifact.appliesTo entry 'src/**' is duplicated for agent 'main'.");
+    }
+
+    [TestMethod]
+    public void Validate_WhenAgentRoleAndAppliesToAreValid_ReturnsValid()
+    {
+        var manifest = CreateValidManifest() with
+        {
+            Artifacts =
+            [
+                new ArtifactManifest("main", ArtifactKind.Agent, "claude.md", AgentScope: AgentScope.Global, AgentRole: AgentRole.Primary, AppliesTo: ["**"])
+            ]
+        };
+
+        var result = ManifestValidator.Validate(manifest);
+
+        Assert.IsTrue(result.IsValid);
+    }
+
+    [TestMethod]
     public void Validate_WhenArtifactPathIsAbsolute_ReturnsError()
     {
         var manifest = CreateValidManifest() with

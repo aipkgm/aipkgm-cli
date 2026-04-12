@@ -31,7 +31,23 @@
     {
       "id": "feature-agent",
       "kind": "agent",
-      "path": "artifacts/agents/feature-implementation.agent.md"
+      "path": "artifacts/agents/feature-implementation.agent.md",
+      "agentScope": "additional",
+      "agentRole": "subagent",
+      "appliesTo": [
+        "src/**",
+        "tests/**"
+      ]
+    },
+    {
+      "id": "global-claude-agent",
+      "kind": "agent",
+      "path": "claude.md",
+      "agentScope": "global",
+      "agentRole": "primary",
+      "appliesTo": [
+        "**"
+      ]
     },
     {
       "id": "design-command-skill",

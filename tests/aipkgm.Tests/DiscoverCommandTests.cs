@@ -138,6 +138,44 @@ public sealed class DiscoverCommandTests
     }
 
     [TestMethod]
+    public void Run_DiscoverWithGlobalAgentRootFiles_ClassifiesThemAsAgents()
+    {
+        var sourcePath = CreateSourceWithGlobalAgentFiles();
+        var discoverName = "repo";
+
+        CliEntrypoint.Run(["discover", "--source", sourcePath, "--name", discoverName]);
+
+        var outputPath = Path.Combine(sourcePath, $"{discoverName}.discover.json");
+        using var document = JsonDocument.Parse(File.ReadAllText(outputPath));
+        var agents = document.RootElement.GetProperty("artifacts").GetProperty("agent");
+
+        Assert.AreEqual(4, agents.GetArrayLength());
+        CollectionAssert.AreEquivalent(
+            new[] { "agents.md", "claude.md", "gemini.md", "agents/helper.agent.md" },
+            agents.EnumerateArray().Select(static item => item.GetProperty("path").GetString()).ToArray());
+    }
+
+    [TestMethod]
+    public void Run_DiscoverWithInfer_WritesAgentScopes()
+    {
+        var sourcePath = CreateSourceWithGlobalAgentFiles();
+        var discoverName = "repo";
+
+        CliEntrypoint.Run(["discover", "--source", sourcePath, "--name", discoverName, "--infer"]);
+
+        var outputPath = Path.Combine(sourcePath, $"{discoverName}.discover.json");
+        using var document = JsonDocument.Parse(File.ReadAllText(outputPath));
+        var agents = document.RootElement.GetProperty("artifacts").GetProperty("agent")
+            .EnumerateArray()
+            .ToDictionary(item => item.GetProperty("path").GetString()!, StringComparer.Ordinal);
+
+        Assert.AreEqual("global", agents["agents.md"].GetProperty("agentScope").GetString());
+        Assert.AreEqual("global", agents["claude.md"].GetProperty("agentScope").GetString());
+        Assert.AreEqual("global", agents["gemini.md"].GetProperty("agentScope").GetString());
+        Assert.AreEqual("additional", agents["agents/helper.agent.md"].GetProperty("agentScope").GetString());
+    }
+
+    [TestMethod]
     public void Run_DiscoverWithCustomOutputDirectory_WritesFileInDirectory()
     {
         var sourcePath = CreateSourceWithArtifacts();
@@ -321,6 +359,21 @@ public sealed class DiscoverCommandTests
         Directory.CreateDirectory(referencesDir);
         File.WriteAllText(Path.Combine(referencesDir, "api-spec.json"), "{}");
         File.WriteAllText(Path.Combine(referencesDir, "examples.md"), "# examples");
+
+        return sourcePath;
+    }
+
+    private string CreateSourceWithGlobalAgentFiles()
+    {
+        var sourcePath = Path.Combine(_workspacePath, "agents-root");
+        Directory.CreateDirectory(sourcePath);
+
+        File.WriteAllText(Path.Combine(sourcePath, "agents.md"), "# global agents");
+        File.WriteAllText(Path.Combine(sourcePath, "claude.md"), "# claude");
+        File.WriteAllText(Path.Combine(sourcePath, "gemini.md"), "# gemini");
+
+        Directory.CreateDirectory(Path.Combine(sourcePath, "agents"));
+        File.WriteAllText(Path.Combine(sourcePath, "agents", "helper.agent.md"), "# helper agent");
 
         return sourcePath;
     }

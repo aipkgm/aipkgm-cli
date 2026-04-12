@@ -97,11 +97,19 @@ internal sealed class PackCommandHandler
         var metadataInference = new ArtifactMetadataInference();
 
         return bundleArtifacts
-            .Select(artifact => new ArtifactManifest(
-                artifact.Id,
-                artifact.Kind,
-                artifact.Path,
-                InstructionScope: artifact.InstructionScope ?? metadataInference.Infer(artifact.Path, artifact.Kind).InstructionScope))
+            .Select(artifact =>
+            {
+                var inferred = metadataInference.Infer(artifact.Path, artifact.Kind);
+
+                return new ArtifactManifest(
+                    artifact.Id,
+                    artifact.Kind,
+                    artifact.Path,
+                    InstructionScope: artifact.InstructionScope ?? inferred.InstructionScope,
+                    AgentScope: artifact.AgentScope ?? inferred.AgentScope,
+                    AgentRole: artifact.AgentRole,
+                    AppliesTo: artifact.AppliesTo);
+            })
             .ToList();
     }
 }

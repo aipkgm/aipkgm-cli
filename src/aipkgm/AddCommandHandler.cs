@@ -222,7 +222,7 @@ internal sealed class AddCommandHandler
             var destination = artifact.Kind switch
             {
                 ArtifactKind.Instruction => $"{profile.RootPath}/instructions/{GetLeafPath(artifact.Path)}",
-                ArtifactKind.Agent => $"{profile.RootPath}/agents/{GetLeafPath(artifact.Path)}",
+                ArtifactKind.Agent => ResolveAgentDestination(profile, artifact),
                 ArtifactKind.Skill => $"{profile.RootPath}/skills/{GetLeafPath(artifact.Path)}",
                 ArtifactKind.Prompt => $"{profile.RootPath}/prompts/{GetLeafPath(artifact.Path)}",
                 _ => throw new InvalidOperationException($"Unsupported artifact kind '{artifact.Kind}'.")
@@ -261,6 +261,29 @@ internal sealed class AddCommandHandler
         }
 
         return leaf;
+    }
+
+    private static string ResolveAgentDestination(InstallTargetProfile profile, ArtifactManifest artifact)
+    {
+        var leaf = GetLeafPath(artifact.Path);
+        if (artifact.AgentScope is AgentScope.Global)
+        {
+            if (!IsSupportedGlobalAgentLeaf(leaf))
+            {
+                throw new InvalidOperationException($"Agent artifact '{artifact.Id}' declares global scope but uses unsupported file name '{leaf}'.");
+            }
+
+            return leaf;
+        }
+
+        return $"{profile.RootPath}/agents/{leaf}";
+    }
+
+    private static bool IsSupportedGlobalAgentLeaf(string leaf)
+    {
+        return string.Equals(leaf, "agents.md", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(leaf, "claude.md", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(leaf, "gemini.md", StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool IsPortableTargetSegment(string value)

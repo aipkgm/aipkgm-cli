@@ -125,16 +125,21 @@ internal sealed class BundleCommandHandler
             foreach (var entry in entries)
             {
                 var instructionScope = TryParseInstructionScope(entry.InstructionScope, entry.Path);
-                if (instructionScope is null && inferMetadata)
+                var agentScope = TryParseAgentScope(entry.AgentScope, entry.Path);
+
+                if (inferMetadata)
                 {
-                    instructionScope = _artifactMetadataInference.Infer(entry.Path, artifactKind).InstructionScope;
+                    var inferred = _artifactMetadataInference.Infer(entry.Path, artifactKind);
+                    instructionScope ??= inferred.InstructionScope;
+                    agentScope ??= inferred.AgentScope;
                 }
 
                 artifacts.Add(new BundleArtifactDefinition(
                     DeriveArtifactId(entry.Path),
                     artifactKind,
                     entry.Path,
-                    instructionScope));
+                    instructionScope,
+                    agentScope));
             }
         }
 
@@ -156,6 +161,21 @@ internal sealed class BundleCommandHandler
         throw new InvalidOperationException($"Unsupported instruction scope '{value}' for discover entry '{path}'.");
     }
 
+    private static AgentScope? TryParseAgentScope(string? value, string path)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        if (AgentScopeNames.TryParse(value, out var agentScope))
+        {
+            return agentScope;
+        }
+
+        throw new InvalidOperationException($"Unsupported agent scope '{value}' for discover entry '{path}'.");
+    }
+
     private static BundleArtifactData ToData(BundleArtifactDefinition artifact)
     {
         return new BundleArtifactData
@@ -165,7 +185,14 @@ internal sealed class BundleCommandHandler
             Path = artifact.Path,
             InstructionScope = artifact.InstructionScope is null
                 ? null
-                : InstructionScopeNames.ToValue(artifact.InstructionScope.Value)
+                : InstructionScopeNames.ToValue(artifact.InstructionScope.Value),
+            AgentScope = artifact.AgentScope is null
+                ? null
+                : AgentScopeNames.ToValue(artifact.AgentScope.Value),
+            AgentRole = artifact.AgentRole is null
+                ? null
+                : AgentRoleNames.ToValue(artifact.AgentRole.Value),
+            AppliesTo = artifact.AppliesTo?.ToList()
         };
     }
 

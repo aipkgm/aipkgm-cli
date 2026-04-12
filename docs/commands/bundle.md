@@ -20,19 +20,20 @@ The generated bundle file contains:
 - a complete `manifest` object scaffold (`id`, `version`, `name` set from CLI and remaining fields initialized for manual editing).
 
 If `--infer` is enabled, `bundle` can infer optional artifact metadata such as `instructionScope`
-while composing the explicit `artifacts` array. Without `--infer`, `bundle` preserves metadata already
-present in the discover file and leaves any remaining artifact metadata for manual editing.
+and `agentScope` while composing the explicit `artifacts` array. Other explicit agent metadata such
+as `agentRole` and `appliesTo` is preserved when present in the bundle definition but is not inferred
+from discover output.
 
 ## Options
 
 | Option | Short | Required | Default | Description |
 |--------|-------|----------|---------|-------------|
-| `--discover <file>` | `-d` | Yes | — | Path to an `aipkgm.discover.json` file. |
-| `--id <id>` | — | Yes | — | Package manifest identifier. |
-| `--version <version>` | — | Yes | — | Package manifest version (SemVer expected for `pack`). |
-| `--name <name>` | — | Yes | — | Package manifest display name. |
+| `--discover <file>` | `-d` | Yes | ï¿½ | Path to an `aipkgm.discover.json` file. |
+| `--id <id>` | ï¿½ | Yes | ï¿½ | Package manifest identifier. |
+| `--version <version>` | ï¿½ | Yes | ï¿½ | Package manifest version (SemVer expected for `pack`). |
+| `--name <name>` | ï¿½ | Yes | ï¿½ | Package manifest display name. |
 | `--output <file>` | `-o` | No | `<discover-dir>/<name>.<version>.bundle.json` | Output bundle definition path. |
-| `--infer` | — | No | `false` | Infer optional artifact metadata such as `instructionScope` when the signal is strong. |
+| `--infer` | ï¿½ | No | `false` | Infer optional artifact metadata such as `instructionScope` and `agentScope` when the signal is strong. |
 
 ## Examples
 
@@ -54,7 +55,7 @@ aipkgm bundle --discover ./my-package/repo.discover.json --id company.bundle --v
 1. Reads the specified discover file.
 2. Drops the `unknown` section from the embedded discover payload.
 3. Builds an explicit `artifacts` array from the discover entries.
-4. Optionally infers metadata such as `instructionScope` when `--infer` is enabled.
+4. Optionally infers metadata such as `instructionScope` and `agentScope` when `--infer` is enabled.
 5. Writes a scaffolded `manifest` object using the CLI values.
 6. Writes `<name>.<version>.bundle.json` unless `--output` overrides the path.
 

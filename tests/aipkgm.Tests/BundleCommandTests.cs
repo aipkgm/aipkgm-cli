@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 using Aipkgm;
+using Aipkgm.Manifest;
 using Aipkgm.Packaging;
 
 namespace Aipkgm.Tests;
@@ -66,6 +67,48 @@ public sealed class BundleCommandTests
         var artifacts = json.RootElement.GetProperty("artifacts");
 
         Assert.AreEqual("global", artifacts[0].GetProperty("instructionScope").GetString());
+    }
+
+    [TestMethod]
+    public void Run_BundleWithInfer_WritesExplicitAgentScopeForGlobalAgent()
+    {
+        var (sourcePath, discoverPath) = CreateSourceWithGlobalAgentDiscoverFile();
+        var outputPath = Path.Combine(sourcePath, "bundle.bundle.json");
+
+        var code = CliEntrypoint.Run([
+            "bundle",
+            "--discover", discoverPath,
+            "--id", "company.bundle",
+            "--version", "1.2.3",
+            "--name", "Bundle Package",
+            "--output", outputPath,
+            "--infer"]);
+
+        Assert.AreEqual(0, code);
+
+        var json = JsonDocument.Parse(File.ReadAllText(outputPath));
+        var artifact = json.RootElement.GetProperty("artifacts")[0];
+
+        Assert.AreEqual("global", artifact.GetProperty("agentScope").GetString());
+    }
+
+    [TestMethod]
+    public void Run_PackFromBundleDefinition_PreservesExplicitAgentRoleAndAppliesTo()
+    {
+        var (_, bundlePath) = CreateBundleDefinitionWithExplicitAgentMetadata();
+        var outputPath = Path.Combine(_workspacePath, "out", "agent-metadata.aipkg");
+
+        var code = CliEntrypoint.Run(["pack", "--bundle", bundlePath, "--output", outputPath]);
+
+        Assert.AreEqual(0, code);
+
+        var reader = new AipkgPackageReader();
+        var package = reader.Read(outputPath);
+        var agentArtifact = package.Manifest.Artifacts.Single(static artifact => artifact.Id == "claude-root");
+
+        Assert.AreEqual(AgentScope.Global, agentArtifact.AgentScope);
+        Assert.AreEqual(AgentRole.Primary, agentArtifact.AgentRole);
+        CollectionAssert.AreEqual(new[] { "**" }, agentArtifact.AppliesTo!.ToArray());
     }
 
     [TestMethod]
@@ -381,6 +424,61 @@ public sealed class BundleCommandTests
         File.WriteAllText(discoverPath, discoverContent);
 
         return (sourcePath, discoverPath);
+    }
+
+    private (string SourcePath, string DiscoverPath) CreateSourceWithGlobalAgentDiscoverFile()
+    {
+        var sourcePath = Path.Combine(_workspacePath, "global-agent-src");
+        Directory.CreateDirectory(sourcePath);
+        File.WriteAllText(Path.Combine(sourcePath, "claude.md"), "# global agent");
+
+        var discoverContent = JsonSerializer.Serialize(new
+        {
+            schemaVersion = "1.0",
+            source = sourcePath,
+            output = "aipkgm.discover.json",
+            artifacts = new Dictionary<string, object[]>
+            {
+                ["agent"] = [new { path = "claude.md", source = "root-filename" }]
+            }
+        }, new JsonSerializerOptions { WriteIndented = true });
+
+        var discoverPath = Path.Combine(sourcePath, "aipkgm.discover.json");
+        File.WriteAllText(discoverPath, discoverContent);
+
+        return (sourcePath, discoverPath);
+    }
+
+    private (string DiscoverPath, string BundlePath) CreateBundleDefinitionWithExplicitAgentMetadata()
+    {
+        var (sourcePath, discoverPath) = CreateSourceWithGlobalAgentDiscoverFile();
+        var bundlePath = Path.Combine(_workspacePath, "agent-metadata.bundle.json");
+        var bundleContent = JsonSerializer.Serialize(new
+        {
+            schemaVersion = "1.0",
+            discover = JsonDocument.Parse(File.ReadAllText(discoverPath)).RootElement.Clone(),
+            artifacts = new object[]
+            {
+                new
+                {
+                    id = "claude-root",
+                    kind = "agent",
+                    path = "claude.md",
+                    agentScope = "global",
+                    agentRole = "primary",
+                    appliesTo = new[] { "**" }
+                }
+            },
+            manifest = new
+            {
+                id = "company.agent.metadata",
+                version = "1.0.0",
+                name = "Agent Metadata"
+            }
+        }, new JsonSerializerOptions { WriteIndented = true });
+        File.WriteAllText(bundlePath, bundleContent);
+
+        return (discoverPath, bundlePath);
     }
 
     private static string CreateValidSkillDocument(string name, string description)
