@@ -76,24 +76,36 @@ internal sealed class PackageIndexReader
 
     private static IReadOnlyList<IndexedPackage> ReadIndex(Stream stream, string protocol, string index)
     {
-        var file = JsonSerializer.Deserialize<PackageIndexFile>(stream, _serializerOptions) ?? new PackageIndexFile([]);
+        var file = JsonSerializer.Deserialize<PackageIndexFile>(stream, _serializerOptions)
+            ?? new PackageIndexFile(new Dictionary<string, IReadOnlyList<PackageIndexVersionEntry>>());
 
-        var packages = new List<IndexedPackage>(file.Packages.Count);
-        for (var i = 0; i < file.Packages.Count; i++)
+        var packages = new List<IndexedPackage>();
+        foreach (var packageGroup in file.Packages)
         {
-            var package = file.Packages[i];
-
-            if (string.IsNullOrWhiteSpace(package.Id))
+            if (string.IsNullOrWhiteSpace(packageGroup.Key))
             {
-                throw new InvalidOperationException($"Invalid package index '{index}' ({protocol}): package at index {i} has empty 'id'.");
+                throw new InvalidOperationException($"Invalid package index '{index}' ({protocol}): package id cannot be empty.");
             }
 
-            if (string.IsNullOrWhiteSpace(package.Version))
-            {
-                throw new InvalidOperationException($"Invalid package index '{index}' ({protocol}): package '{package.Id}' has empty 'version'.");
-            }
+            var versions = packageGroup.Value ?? [];
+            var seenVersions = new HashSet<string>(StringComparer.Ordinal);
 
-            packages.Add(new IndexedPackage(package.Id, package.Version, package.Path));
+            for (var i = 0; i < versions.Count; i++)
+            {
+                var versionEntry = versions[i];
+
+                if (string.IsNullOrWhiteSpace(versionEntry.Version))
+                {
+                    throw new InvalidOperationException($"Invalid package index '{index}' ({protocol}): package '{packageGroup.Key}' has empty 'version' at index {i}.");
+                }
+
+                if (!seenVersions.Add(versionEntry.Version))
+                {
+                    throw new InvalidOperationException($"Invalid package index '{index}' ({protocol}): package '{packageGroup.Key}' contains duplicate version '{versionEntry.Version}'.");
+                }
+
+                packages.Add(new IndexedPackage(packageGroup.Key, versionEntry.Version, versionEntry.Path));
+            }
         }
 
         return packages;
@@ -102,9 +114,8 @@ internal sealed class PackageIndexReader
 
 internal sealed record IndexedPackage(string Id, string Version, string? Path);
 
-internal sealed record PackageIndexFile([property: JsonPropertyName("packages")] IReadOnlyList<PackageIndexPackage> Packages);
+internal sealed record PackageIndexFile([property: JsonPropertyName("packages")] IReadOnlyDictionary<string, IReadOnlyList<PackageIndexVersionEntry>> Packages);
 
-internal sealed record PackageIndexPackage(
-    [property: JsonPropertyName("id")] string Id,
+internal sealed record PackageIndexVersionEntry(
     [property: JsonPropertyName("version")] string Version,
     [property: JsonPropertyName("path")] string? Path = null);

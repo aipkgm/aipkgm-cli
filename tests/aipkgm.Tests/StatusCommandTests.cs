@@ -48,8 +48,8 @@ public sealed class StatusCommandTests
         var (code, stdout, _) = RunCliWithCapturedOutput(["status", "--path", repositoryPath]);
 
         Assert.AreEqual(0, code);
-        StringAssert.Contains(stdout, "company.bundle@1.2.3 target=copilot items=1");
-        StringAssert.Contains(stdout, ".github/copilot-instructions.md (main)");
+        StringAssert.Contains(stdout, "company.bundle@1.2.3 target=github-copilot/vs-code items=1");
+        StringAssert.Contains(stdout, ".github/instructions/main.md (main)");
     }
 
     [TestMethod]
@@ -63,7 +63,7 @@ public sealed class StatusCommandTests
 
         Assert.AreEqual(0, code);
         StringAssert.Contains(stdout, "status=Original");
-        StringAssert.Contains(stdout, "Original .github/copilot-instructions.md (main)");
+        StringAssert.Contains(stdout, "Original .github/instructions/main.md (main)");
     }
 
     [TestMethod]
@@ -72,13 +72,13 @@ public sealed class StatusCommandTests
         var repositoryPath = CreateInitializedRepository();
         var packagePath = CreatePackage();
         InstallPackage(repositoryPath, packagePath);
-        File.WriteAllText(Path.Combine(repositoryPath, ".github", "copilot-instructions.md"), "# modified");
+        File.WriteAllText(Path.Combine(repositoryPath, ".github", "instructions", "main.md"), "# modified");
 
         var (code, stdout, _) = RunCliWithCapturedOutput(["status", "--path", repositoryPath, "--integrity"]);
 
         Assert.AreEqual(0, code);
         StringAssert.Contains(stdout, "status=Modified");
-        StringAssert.Contains(stdout, "Modified .github/copilot-instructions.md (main)");
+        StringAssert.Contains(stdout, "Modified .github/instructions/main.md (main)");
     }
 
     [TestMethod]
@@ -105,7 +105,7 @@ public sealed class StatusCommandTests
         using var json = JsonDocument.Parse(stdout);
         var package = json.RootElement.GetProperty("packages")[0];
         Assert.AreEqual("company.bundle", package.GetProperty("packageId").GetString());
-        Assert.AreEqual("copilot", package.GetProperty("target").GetString());
+        Assert.AreEqual("github-copilot/vs-code", package.GetProperty("target").GetString());
         Assert.AreEqual("main", package.GetProperty("files")[0].GetProperty("artifactId").GetString());
     }
 
@@ -154,7 +154,7 @@ public sealed class StatusCommandTests
             null,
             [],
             [],
-            [new ArtifactManifest("main", ArtifactKind.Instruction, "artifacts/instructions/main.md")]);
+            [new ArtifactManifest("main", ArtifactKind.Instruction, "artifacts/instructions/main.md", InstructionScope: InstructionScope.Global)]);
 
         var packagePath = Path.Combine(_workspacePath, "packages", "bundle.aipkg");
         var writer = new AipkgPackageWriter();
@@ -165,7 +165,7 @@ public sealed class StatusCommandTests
 
     private static void InstallPackage(string repositoryPath, string packagePath)
     {
-        var code = CliEntrypoint.Run(["add", "--package", packagePath, "--path", repositoryPath, "--target", "copilot"]);
+        var code = CliEntrypoint.Run(["add", "--package", packagePath, "--path", repositoryPath, "--target", "github-copilot/vs-code"]);
         Assert.AreEqual(0, code);
     }
 

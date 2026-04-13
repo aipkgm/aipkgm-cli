@@ -259,6 +259,7 @@ public sealed class ListCommandTests
         {
           "sources": [
             {
+                            "name": "missing-local",
               "protocol": "filesystem",
               "index": "./nonexistent/aipkg.index.json"
             }
@@ -277,7 +278,7 @@ public sealed class ListCommandTests
         Directory.CreateDirectory(Path.GetDirectoryName(indexPath)!);
         File.WriteAllText(indexPath, """
         {
-          "packages": []
+                    "packages": {}
         }
         """);
         return indexPath;
@@ -289,12 +290,13 @@ public sealed class ListCommandTests
         Directory.CreateDirectory(Path.GetDirectoryName(indexPath)!);
         File.WriteAllText(indexPath, """
         {
-          "packages": [
-            {
-              "id": "company.bundle",
-              "version": "1.0.0"
-            }
-          ]
+                    "packages": {
+                        "company.bundle": [
+                            {
+                                "version": "1.0.0"
+                            }
+                        ]
+                    }
         }
         """);
         return indexPath;
@@ -306,16 +308,18 @@ public sealed class ListCommandTests
         Directory.CreateDirectory(Path.GetDirectoryName(indexPath)!);
         File.WriteAllText(indexPath, """
         {
-          "packages": [
-            {
-              "id": "alpha.package",
-              "version": "1.0.0"
-            },
-            {
-              "id": "beta.package",
-              "version": "2.0.0"
-            }
-          ]
+                    "packages": {
+                        "alpha.package": [
+                            {
+                                "version": "1.0.0"
+                            }
+                        ],
+                        "beta.package": [
+                            {
+                                "version": "2.0.0"
+                            }
+                        ]
+                    }
         }
         """);
         return indexPath;
@@ -328,6 +332,7 @@ public sealed class ListCommandTests
         {
           "sources": [
             {
+                            "name": "local-test",
               "protocol": "filesystem",
               "index": "{{normalizedPath}}"
             }

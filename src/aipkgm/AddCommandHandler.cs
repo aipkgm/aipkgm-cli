@@ -5,14 +5,6 @@ namespace Aipkgm;
 
 internal sealed class AddCommandHandler
 {
-    private static readonly IReadOnlyDictionary<string, InstallTargetProfile> _targetProfiles =
-        new Dictionary<string, InstallTargetProfile>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["copilot"] = new InstallTargetProfile(".github"),
-            ["cursor"] = new InstallTargetProfile(".cursor"),
-            ["cline"] = new InstallTargetProfile(".cline")
-        };
-
     private readonly AipkgPackageReader _packageReader;
     private readonly AipkgPackageArtifactExtractor _artifactExtractor;
     private readonly InstallationStateStore _stateStore;
@@ -66,16 +58,17 @@ internal sealed class AddCommandHandler
         try
         {
             var read = _packageReader.Read(install.PackagePath);
-            var mappings = ResolveMappings(options.Target, read.Manifest.Artifacts);
+            var target = InstallTargetResolver.Resolve(options.Target);
+            var mappings = ResolveMappings(target, read.Manifest.Artifacts);
             var artifactsById = read.Manifest.Artifacts.ToDictionary(a => a.Id, StringComparer.Ordinal);
             var plans = CreateExtractionPlans(read.PackagePath, repositoryPath, mappings, artifactsById);
 
             EnsureNoCollision(plans);
 
             _artifactExtractor.Extract(read.PackagePath, plans);
-            SaveState(repositoryPath, read, options.Target, install.RecordedPackagePath, mappings);
+            SaveState(repositoryPath, read, target, install.RecordedPackagePath, mappings);
 
-            Console.WriteLine($"Installed package '{read.Manifest.Id}' {read.Manifest.Version} for target '{options.Target}'.");
+            Console.WriteLine($"Installed package '{read.Manifest.Id}' {read.Manifest.Version} for target '{target.CanonicalName}'.");
             return 0;
         }
         finally
@@ -207,24 +200,18 @@ internal sealed class AddCommandHandler
         return plans;
     }
 
-    private static IReadOnlyList<ResolvedInstallMapping> ResolveMappings(string target, IReadOnlyList<ArtifactManifest> artifacts)
+    private static IReadOnlyList<ResolvedInstallMapping> ResolveMappings(InstallTargetDefinition target, IReadOnlyList<ArtifactManifest> artifacts)
     {
-        if (string.IsNullOrWhiteSpace(target))
-        {
-            throw new InvalidOperationException("Install target is required.");
-        }
-
-        var profile = ResolveTargetProfile(target);
         var mappings = new List<ResolvedInstallMapping>();
 
         foreach (var artifact in artifacts)
         {
             var destination = artifact.Kind switch
             {
-                ArtifactKind.Instruction => $"{profile.RootPath}/instructions/{GetLeafPath(artifact.Path)}",
-                ArtifactKind.Agent => ResolveAgentDestination(profile, artifact),
-                ArtifactKind.Skill => $"{profile.RootPath}/skills/{GetLeafPath(artifact.Path)}",
-                ArtifactKind.Prompt => $"{profile.RootPath}/prompts/{GetLeafPath(artifact.Path)}",
+                ArtifactKind.Instruction => $"{target.RootPath}/instructions/{GetLeafPath(artifact.Path)}",
+                ArtifactKind.Agent => ResolveAgentDestination(target, artifact),
+                ArtifactKind.Skill => $"{target.RootPath}/skills/{GetLeafPath(artifact.Path)}",
+                ArtifactKind.Prompt => $"{target.RootPath}/prompts/{GetLeafPath(artifact.Path)}",
                 _ => throw new InvalidOperationException($"Unsupported artifact kind '{artifact.Kind}'.")
             };
 
@@ -232,21 +219,6 @@ internal sealed class AddCommandHandler
         }
 
         return mappings;
-    }
-
-    private static InstallTargetProfile ResolveTargetProfile(string target)
-    {
-        if (_targetProfiles.TryGetValue(target, out var profile))
-        {
-            return profile;
-        }
-
-        if (!IsPortableTargetSegment(target))
-        {
-            throw new InvalidOperationException($"Install target '{target}' is invalid.");
-        }
-
-        return new InstallTargetProfile($".ai/{target.ToLowerInvariant()}");
     }
 
     private static string GetLeafPath(string path)
@@ -263,7 +235,7 @@ internal sealed class AddCommandHandler
         return leaf;
     }
 
-    private static string ResolveAgentDestination(InstallTargetProfile profile, ArtifactManifest artifact)
+    private static string ResolveAgentDestination(InstallTargetDefinition target, ArtifactManifest artifact)
     {
         var leaf = GetLeafPath(artifact.Path);
         if (artifact.AgentScope is AgentScope.Global)
@@ -276,34 +248,15 @@ internal sealed class AddCommandHandler
             return leaf;
         }
 
-        return $"{profile.RootPath}/agents/{leaf}";
+        return $"{target.RootPath}/agents/{leaf}";
     }
 
     private static bool IsSupportedGlobalAgentLeaf(string leaf)
     {
-        return string.Equals(leaf, "agents.md", StringComparison.OrdinalIgnoreCase)
+        return string.Equals(leaf, "AGENTS.md", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(leaf, "agents.md", StringComparison.OrdinalIgnoreCase)
             || string.Equals(leaf, "claude.md", StringComparison.OrdinalIgnoreCase)
             || string.Equals(leaf, "gemini.md", StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static bool IsPortableTargetSegment(string value)
-    {
-        if (value.Contains('/') || value.Contains('\\') || value.Contains("..", StringComparison.Ordinal))
-        {
-            return false;
-        }
-
-        foreach (var character in value)
-        {
-            if (char.IsLetterOrDigit(character) || character is '-' or '_' or '.')
-            {
-                continue;
-            }
-
-            return false;
-        }
-
-        return true;
     }
 
     private static void EnsureNoCollision(IReadOnlyList<AipkgArtifactExtractionItem> plans)
@@ -325,7 +278,7 @@ internal sealed class AddCommandHandler
         }
     }
 
-    private void SaveState(string repositoryPath, AipkgPackageReadResult read, string target, string packagePath, IReadOnlyList<ResolvedInstallMapping> mappings)
+    private void SaveState(string repositoryPath, AipkgPackageReadResult read, InstallTargetDefinition target, string packagePath, IReadOnlyList<ResolvedInstallMapping> mappings)
     {
         var currentState = _stateStore.Read(repositoryPath);
         var artifactsById = read.Manifest.Artifacts.ToDictionary(artifact => artifact.Id, StringComparer.Ordinal);
@@ -338,10 +291,11 @@ internal sealed class AddCommandHandler
             .ToList();
 
         var nextPackages = currentState.Packages
-            .Where(p => !(string.Equals(p.PackageId, read.Manifest.Id, StringComparison.Ordinal) && string.Equals(p.Target, target, StringComparison.OrdinalIgnoreCase)))
+            .Where(p => !(string.Equals(p.PackageId, read.Manifest.Id, StringComparison.Ordinal)
+                && InstallTargetResolver.AreEquivalent(p.Target, target.CanonicalName)))
             .ToList();
 
-        nextPackages.Add(new InstalledPackageState(read.Manifest.Id, read.Manifest.Version, target, packagePath, installedFiles));
+        nextPackages.Add(new InstalledPackageState(read.Manifest.Id, read.Manifest.Version, target.CanonicalName, packagePath, installedFiles));
 
         _stateStore.Write(repositoryPath, new InstallationState(nextPackages));
     }
@@ -349,9 +303,6 @@ internal sealed class AddCommandHandler
     internal sealed record ResolvedInstallMapping(
         string ArtifactId,
         string Destination);
-
-    internal sealed record InstallTargetProfile(
-        string RootPath);
 
     private sealed class ResolvedPackageInstallation(string packagePath, string recordedPackagePath, string? temporaryFilePath) : IDisposable
     {

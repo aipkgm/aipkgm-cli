@@ -60,8 +60,28 @@ public sealed class IndexCommandTests
         using var document = JsonDocument.Parse(File.ReadAllText(outputPath));
         var packages = document.RootElement.GetProperty("packages");
 
-        Assert.AreEqual(2, packages.GetArrayLength());
-        Assert.IsTrue(packages[0].GetProperty("path").GetString()!.EndsWith(".aipkg", StringComparison.Ordinal));
+        Assert.AreEqual(2, packages.EnumerateObject().Count());
+        Assert.IsTrue(packages.GetProperty("alpha.tools")[0].GetProperty("path").GetString()!.EndsWith(".aipkg", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    public void Run_IndexWithMultipleVersions_GroupsThemUnderSinglePackageId()
+    {
+        var sourcePath = Path.Combine(_workspacePath, "multi-version-packages");
+        Directory.CreateDirectory(sourcePath);
+
+        CreatePackageFile(sourcePath, "company.bundle", "1.2.3", "Bundle 123");
+        CreatePackageFile(sourcePath, "company.bundle", "1.2.4", "Bundle 124");
+
+        CliEntrypoint.Run(["index", "--source", sourcePath]);
+
+        var outputPath = Path.Combine(sourcePath, "aipkgm.index.json");
+        using var document = JsonDocument.Parse(File.ReadAllText(outputPath));
+        var versions = document.RootElement.GetProperty("packages").GetProperty("company.bundle");
+
+        Assert.AreEqual(2, versions.GetArrayLength());
+        Assert.AreEqual("1.2.4", versions[0].GetProperty("version").GetString());
+        Assert.AreEqual("1.2.3", versions[1].GetProperty("version").GetString());
     }
 
     [TestMethod]
@@ -124,11 +144,11 @@ public sealed class IndexCommandTests
         using var document = JsonDocument.Parse(writer.ToString());
         var packages = document.RootElement.GetProperty("packages");
 
-        Assert.AreEqual(2, packages.GetArrayLength());
+        Assert.AreEqual(2, packages.EnumerateObject().Count());
     }
 
     [TestMethod]
-    public void Run_IndexWithEmptySource_WritesEmptyPackagesList()
+    public void Run_IndexWithEmptySource_WritesEmptyPackagesObject()
     {
         var sourcePath = Path.Combine(_workspacePath, "empty");
         Directory.CreateDirectory(sourcePath);
@@ -139,7 +159,7 @@ public sealed class IndexCommandTests
         using var document = JsonDocument.Parse(File.ReadAllText(outputPath));
         var packages = document.RootElement.GetProperty("packages");
 
-        Assert.AreEqual(0, packages.GetArrayLength());
+        Assert.AreEqual(0, packages.EnumerateObject().Count());
     }
 
     [TestMethod]
@@ -157,7 +177,7 @@ public sealed class IndexCommandTests
         using var document = JsonDocument.Parse(File.ReadAllText(outputPath));
         var packages = document.RootElement.GetProperty("packages");
 
-        Assert.AreEqual(1, packages.GetArrayLength());
+        Assert.AreEqual(1, packages.EnumerateObject().Count());
     }
 
     private string CreateSourceWithPackages()
@@ -192,9 +212,9 @@ public sealed class IndexCommandTests
             null,
             [],
             [],
-            [new ArtifactManifest("main", ArtifactKind.Instruction, "artifacts/instructions/main.md")]);
+            [new ArtifactManifest("main", ArtifactKind.Instruction, "artifacts/instructions/main.md", InstructionScope: InstructionScope.Global)]);
 
-        var packagePath = Path.Combine(directory, $"{packageId}.aipkg");
+        var packagePath = Path.Combine(directory, $"{packageId}.{version}.aipkg");
         var writer = new AipkgPackageWriter();
         writer.Write(sourceDirectory, manifest, packagePath);
     }

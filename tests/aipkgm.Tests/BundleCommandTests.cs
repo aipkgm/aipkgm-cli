@@ -104,7 +104,7 @@ public sealed class BundleCommandTests
 
         var reader = new AipkgPackageReader();
         var package = reader.Read(outputPath);
-        var agentArtifact = package.Manifest.Artifacts.Single(static artifact => artifact.Id == "claude-root");
+        var agentArtifact = package.Manifest.Artifacts.Single(static artifact => artifact.Id == "agents-root");
 
         Assert.AreEqual(AgentScope.Global, agentArtifact.AgentScope);
         Assert.AreEqual(AgentRole.Primary, agentArtifact.AgentRole);
@@ -430,7 +430,7 @@ public sealed class BundleCommandTests
     {
         var sourcePath = Path.Combine(_workspacePath, "global-agent-src");
         Directory.CreateDirectory(sourcePath);
-        File.WriteAllText(Path.Combine(sourcePath, "claude.md"), "# global agent");
+        File.WriteAllText(Path.Combine(sourcePath, "AGENTS.md"), "# global agent");
 
         var discoverContent = JsonSerializer.Serialize(new
         {
@@ -439,7 +439,7 @@ public sealed class BundleCommandTests
             output = "aipkgm.discover.json",
             artifacts = new Dictionary<string, object[]>
             {
-                ["agent"] = [new { path = "claude.md", source = "root-filename" }]
+                ["agent"] = [new { path = "AGENTS.md", source = "root-filename" }]
             }
         }, new JsonSerializerOptions { WriteIndented = true });
 
@@ -461,9 +461,9 @@ public sealed class BundleCommandTests
             {
                 new
                 {
-                    id = "claude-root",
+                    id = "agents-root",
                     kind = "agent",
-                    path = "claude.md",
+                    path = "AGENTS.md",
                     agentScope = "global",
                     agentRole = "primary",
                     appliesTo = new[] { "**" }

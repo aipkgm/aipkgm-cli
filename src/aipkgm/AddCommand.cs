@@ -4,7 +4,7 @@ namespace Aipkgm;
 
 internal static class AddCommand
 {
-    private const string DefaultTarget = "copilot";
+    private const string DefaultTarget = "github-copilot/vs-code";
     private static readonly string _usage =
         """
         Usage: aipkgm add --package <file.aipkg> [--path <directory> | --repository <name>] [--target <name>]
@@ -15,7 +15,7 @@ internal static class AddCommand
           --version, -v     Package version to install from the selected source.
           --path, -p        Repository path to install into. Defaults to current directory.
           --repository, -r  Registered repository alias to install into.
-          --target, -t      Install target. Defaults to 'copilot'.
+                    --target, -t      Install target. Defaults to 'github-copilot/vs-code'.
         """;
 
     public static string Name => "add";

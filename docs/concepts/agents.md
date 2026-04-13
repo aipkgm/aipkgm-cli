@@ -8,6 +8,8 @@ It separates three concerns that should not be collapsed into a single property:
 2. role of the agent in the agent ecosystem
 3. applicability of the agent to parts of the project
 
+This page should be read with one product rule in mind: agent modeling should stay canonical-first, and target-specific adaptation should happen as late as possible, ideally at deployment time.
+
 ## Current implemented model
 
 The current implementation supports:
@@ -40,9 +42,40 @@ The current model is sufficient to decide where an agent artifact goes, but it i
 
 If these concerns are all pushed into `agentScope`, the field becomes ambiguous and hard to validate.
 
+There is a second risk as well: if target-specific filenames are treated as canonical source conventions, the model starts reflecting client ecosystems instead of defining its own stable package vocabulary.
+
 ## Recommended conceptual model
 
 Keep `kind = agent`, but separate the dimensions explicitly.
+
+Also keep a strong boundary between:
+
+- canonical agent intent, which belongs in package metadata
+- target-specific projection, which belongs in deployment mapping
+
+## Canonical source standard
+
+For agents specifically, the canonical-first rule is:
+
+- `AGENTS.md` is the canonical authored shape for the repository-wide primary agent artifact
+- `<name>.agent.md` is the canonical authored shape for additional or specialized agents
+- `agents.md`, `claude.md`, and `gemini.md` are deployment aliases, not preferred canonical source names
+
+This is the intended authoring convention for agent artifacts. It gives the project one stable authoring convention while still supporting multiple target ecosystems.
+
+### Why `AGENTS.md` is the right canonical name
+
+It is stronger than an internal ad hoc name such as `global.agent.md` because it aligns with an emerging open standard:
+
+- `AGENTS.md` is explicitly positioned as a cross-tool format
+- the standard presents itself as working across multiple coding agents and tools
+- GitHub Copilot is listed in that ecosystem, which makes it a materially stronger candidate than a project-local convention
+
+This also keeps filename semantics narrow:
+
+- filename expresses canonical placement intent
+- metadata expresses role and applicability
+- deployment profile expresses target-specific projection
 
 ### 1. Placement
 
@@ -54,6 +87,11 @@ Purpose:
 
 - answers where the artifact belongs physically in the repository/package model
 
+Important nuance:
+
+- this should describe canonical placement semantics such as global vs additional
+- it should not become a proxy for target-specific filenames
+
 Values:
 
 - `global`
@@ -61,8 +99,14 @@ Values:
 
 Examples:
 
-- `claude.md` at repository root -> `agentScope = global`
+- `AGENTS.md` at repository root -> `agentScope = global`
 - `agents/reviewer.agent.md` -> `agentScope = additional`
+
+Long-term preference:
+
+- canonical metadata should say “global primary agent” or “additional agent”
+- canonical source content should preferably use `AGENTS.md` or `<name>.agent.md`
+- the installer should decide whether that becomes `agents.md`, `claude.md`, `gemini.md`, or another target-specific file
 
 ### 2. Role
 
@@ -81,7 +125,7 @@ Recommended initial values:
 
 Examples:
 
-- `agents.md` used as the main repository-wide agent contract -> `agentRole = primary`
+- `AGENTS.md` used as the main repository-wide agent contract -> `agentRole = primary`
 - `agents/reviewer.agent.md` used only for review or diagnostics -> `agentRole = subagent`
 
 ### 3. Applicability
@@ -151,7 +195,7 @@ This schema is now partially implemented:
 {
   "id": "global-claude-agent",
   "kind": "agent",
-  "path": "claude.md",
+  "path": "AGENTS.md",
   "agentScope": "global",
   "agentRole": "primary",
   "appliesTo": [
@@ -203,6 +247,13 @@ Current behavior:
 - do not infer `agentRole`
 - do not infer `appliesTo`
 
+Preferred future direction:
+
+- keep discovery limited to a small set of canonical conventions
+- avoid expanding discovery every time a target ecosystem introduces another reserved file name
+- treat target-specific root filenames as compatibility inputs or deployment aliases, not as the center of the package model
+- prefer recognizing canonical source names such as `AGENTS.md` over accumulating more target-specific aliases
+
 Reason:
 
 - placement is structurally observable from file name and location
@@ -226,12 +277,26 @@ Reason:
 
 This keeps installation deterministic and avoids coupling packaging to orchestration semantics.
 
+This is also where target specialization should primarily live:
+
+- canonical artifact metadata in the package
+- target-specific filename/path mapping in installer profiles
+
+For example:
+
+- canonical source artifact `AGENTS.md`
+- target profile honoring the open standard directly -> deploy as `AGENTS.md`
+- target legacy alias profile -> deploy as `agents.md`
+- target Claude-oriented profile -> deploy as `claude.md`
+- target Gemini-oriented profile -> deploy as `gemini.md`
+
 ## Remaining implementation order
 
 1. keep the model documented as the source of truth
-2. decide whether `discover` should ever emit defaults for `agentRole` or `appliesTo`
-3. decide whether any runtime/consumer should interpret `appliesTo`
-4. only then add behavior beyond round-trip and validation
+2. decide which agent conventions are truly canonical and which are only deployment aliases
+3. decide whether `discover` should ever emit defaults for `agentRole` or `appliesTo`
+4. decide whether any runtime/consumer should interpret `appliesTo`
+5. only then add behavior beyond round-trip and validation
 
 ## Recommended stance on naming
 
@@ -251,3 +316,5 @@ That rename should only happen if the team feels the ambiguity is becoming opera
 - should `appliesTo = ['**']` be materialized explicitly by tooling, or stay implicit when omitted?
 - should future specialized agent file names be modeled as installer-recognized reserved names, or kept as regular additional agents?
 - should there ever be a distinction between `subagent` and `specialized`, or is `subagent` enough as the only non-primary role?
+- should currently recognized root files such as `claude.md` and `gemini.md` remain part of discovery, or should they be demoted to deployment-time aliases of a canonical global agent artifact?
+- should the project accept both `AGENTS.md` and `agents.md` as inputs during discovery, while treating `AGENTS.md` as the canonical authored form?

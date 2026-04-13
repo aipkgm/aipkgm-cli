@@ -35,7 +35,7 @@ internal sealed class IndexCommandHandler
             : ResolveOutputPath(sourceDirectory, options.OutputPath);
 
         var reader = new AipkgPackageReader();
-        var packages = new List<PackageIndexPackage>();
+        var packages = new List<IndexedPackage>();
         var errors = new List<string>();
 
         var packageBasePath = outputPath is null
@@ -48,7 +48,7 @@ internal sealed class IndexCommandHandler
             {
                 var result = reader.Read(filePath);
                 var packagePath = Path.GetRelativePath(packageBasePath, filePath).Replace('\\', '/');
-                packages.Add(new PackageIndexPackage(result.Manifest.Id, result.Manifest.Version, packagePath));
+                packages.Add(new IndexedPackage(result.Manifest.Id, result.Manifest.Version, packagePath));
             }
             catch (AipkgPackagingException ex)
             {
@@ -57,9 +57,20 @@ internal sealed class IndexCommandHandler
             }
         }
 
-        packages.Sort(static (left, right) => string.Compare(left.Id, right.Id, StringComparison.Ordinal));
+        var groupedPackages = new SortedDictionary<string, IReadOnlyList<PackageIndexVersionEntry>>(StringComparer.Ordinal);
 
-        var indexFile = new PackageIndexFile(packages);
+        foreach (var packageGroup in packages.GroupBy(static package => package.Id, StringComparer.Ordinal))
+        {
+            var versions = packageGroup
+                .OrderByDescending(static package => package.Version, Comparer<string>.Create(PackageVersionComparer.Compare))
+                .ThenBy(static package => package.Path, StringComparer.Ordinal)
+                .Select(static package => new PackageIndexVersionEntry(package.Version, package.Path))
+                .ToList();
+
+            groupedPackages.Add(packageGroup.Key, versions);
+        }
+
+        var indexFile = new PackageIndexFile(groupedPackages);
         var json = JsonSerializer.Serialize(indexFile, _serializerOptions);
 
         if (outputPath is null)

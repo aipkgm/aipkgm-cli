@@ -59,8 +59,9 @@ internal sealed class RemoveCommandHandler
 
         if (!string.IsNullOrWhiteSpace(options.Target))
         {
+            var normalizedTarget = InstallTargetResolver.Normalize(options.Target);
             candidates = candidates
-                .Where(package => string.Equals(package.Target, options.Target, StringComparison.OrdinalIgnoreCase))
+                .Where(package => InstallTargetResolver.AreEquivalent(package.Target, normalizedTarget))
                 .ToList();
         }
 

@@ -131,7 +131,7 @@ public sealed class ManifestValidatorTests
         {
             Artifacts =
             [
-                new ArtifactManifest("main", ArtifactKind.Agent, "claude.md", AgentScope: AgentScope.Global)
+                new ArtifactManifest("main", ArtifactKind.Agent, "AGENTS.md", AgentScope: AgentScope.Global)
             ]
         };
 
@@ -179,7 +179,7 @@ public sealed class ManifestValidatorTests
         {
             Artifacts =
             [
-                new ArtifactManifest("main", ArtifactKind.Agent, "claude.md", AgentScope: AgentScope.Global, AppliesTo: ["src/**", " "])
+                new ArtifactManifest("main", ArtifactKind.Agent, "AGENTS.md", AgentScope: AgentScope.Global, AppliesTo: ["src/**", " "])
             ]
         };
 
@@ -195,7 +195,7 @@ public sealed class ManifestValidatorTests
         {
             Artifacts =
             [
-                new ArtifactManifest("main", ArtifactKind.Agent, "claude.md", AgentScope: AgentScope.Global, AppliesTo: ["src/**", "src/**"])
+                new ArtifactManifest("main", ArtifactKind.Agent, "AGENTS.md", AgentScope: AgentScope.Global, AppliesTo: ["src/**", "src/**"])
             ]
         };
 
@@ -211,7 +211,7 @@ public sealed class ManifestValidatorTests
         {
             Artifacts =
             [
-                new ArtifactManifest("main", ArtifactKind.Agent, "claude.md", AgentScope: AgentScope.Global, AgentRole: AgentRole.Primary, AppliesTo: ["**"])
+                new ArtifactManifest("main", ArtifactKind.Agent, "AGENTS.md", AgentScope: AgentScope.Global, AgentRole: AgentRole.Primary, AppliesTo: ["**"])
             ]
         };
 

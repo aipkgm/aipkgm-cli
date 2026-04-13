@@ -89,8 +89,8 @@ public sealed class RemoveCommandTests
     public void Run_RemoveWithoutTargetForMultipleInstallations_ReturnsOne()
     {
         var repositoryPath = CreateInitializedRepository();
-        InstallPackage(repositoryPath, "copilot");
-        InstallPackage(repositoryPath, "cursor");
+        InstallPackage(repositoryPath, "github-copilot/vs-code");
+        InstallPackage(repositoryPath, "cursor/vs-code");
 
         var code = CliEntrypoint.Run(["remove", "company.bundle", "--path", repositoryPath]);
 
@@ -101,13 +101,24 @@ public sealed class RemoveCommandTests
     public void Run_RemoveWithTargetForMultipleInstallations_DeletesSelectedTargetOnly()
     {
         var repositoryPath = CreateInitializedRepository();
-        InstallPackage(repositoryPath, "copilot");
-        InstallPackage(repositoryPath, "cursor");
+        InstallPackage(repositoryPath, "github-copilot/vs-code");
+        InstallPackage(repositoryPath, "cursor/vs-code");
 
-        CliEntrypoint.Run(["remove", "company.bundle", "--path", repositoryPath, "--target", "copilot"]);
+        CliEntrypoint.Run(["remove", "company.bundle", "--path", repositoryPath, "--target", "github-copilot/vs-code"]);
 
         Assert.IsFalse(File.Exists(Path.Combine(repositoryPath, ".github", "instructions", "main.md")));
         Assert.IsTrue(File.Exists(Path.Combine(repositoryPath, ".cursor", "instructions", "main.md")));
+    }
+
+    [TestMethod]
+    public void Run_RemoveWithCanonicalTargetSelector_RemovesMatchingInstallation()
+    {
+        var repositoryPath = CreateInitializedRepository();
+        InstallPackage(repositoryPath, "github-copilot/vs-code");
+
+        CliEntrypoint.Run(["remove", "company.bundle", "--path", repositoryPath, "--target", "github-copilot/vs-code"]);
+
+        Assert.IsFalse(File.Exists(Path.Combine(repositoryPath, ".github", "instructions", "main.md")));
     }
 
     [TestMethod]
@@ -185,7 +196,7 @@ public sealed class RemoveCommandTests
         Assert.IsTrue(Directory.Exists(Path.Combine(repositoryPath, ".github", "instructions")));
     }
 
-    private void InstallPackage(string repositoryPath, string target = "copilot")
+    private void InstallPackage(string repositoryPath, string target = "github-copilot/vs-code")
     {
         var packagePath = CreatePackage();
         var code = CliEntrypoint.Run(["add", "--package", packagePath, "--path", repositoryPath, "--target", target]);
@@ -221,7 +232,7 @@ public sealed class RemoveCommandTests
             null,
             [],
             [],
-            [new ArtifactManifest("main", ArtifactKind.Instruction, "artifacts/instructions/main.md")]);
+            [new ArtifactManifest("main", ArtifactKind.Instruction, "artifacts/instructions/main.md", InstructionScope: InstructionScope.Global)]);
 
         var packagePath = Path.Combine(_workspacePath, "packages", $"bundle-{Guid.NewGuid():N}.aipkg");
         var writer = new AipkgPackageWriter();

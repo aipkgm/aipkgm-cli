@@ -87,7 +87,7 @@ public sealed class AipkgPackageRoundTripTests
     {
         var sourceDir = Path.Combine(_workspacePath, "src-global-agent");
         Directory.CreateDirectory(sourceDir);
-        File.WriteAllText(Path.Combine(sourceDir, "claude.md"), "# claude root agent");
+        File.WriteAllText(Path.Combine(sourceDir, "AGENTS.md"), "# canonical root agent");
 
         var manifest = new PackageManifest(
             "1.0",
@@ -104,7 +104,7 @@ public sealed class AipkgPackageRoundTripTests
             null,
             [],
             [],
-            [new ArtifactManifest("claude-root", ArtifactKind.Agent, "claude.md", AgentScope: AgentScope.Global, AgentRole: AgentRole.Primary, AppliesTo: ["**"])]);
+            [new ArtifactManifest("claude-root", ArtifactKind.Agent, "AGENTS.md", AgentScope: AgentScope.Global, AgentRole: AgentRole.Primary, AppliesTo: ["**"])]);
 
         var packagePath = Path.Combine(_workspacePath, "out", "global-agent.aipkg");
         var writer = new AipkgPackageWriter();

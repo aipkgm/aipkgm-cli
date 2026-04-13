@@ -36,7 +36,7 @@ aipkgm remove company.bundle
 ### Remove a package from a specific target
 
 ```shell
-aipkgm remove company.bundle --target copilot --path /home/user/my-project
+aipkgm remove company.bundle --target github-copilot/vs-code --path /home/user/my-project
 ```
 
 ### Force removal of modified tracked content

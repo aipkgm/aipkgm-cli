@@ -69,7 +69,8 @@ internal sealed class ArtifactMetadataInference
             return false;
         }
 
-        return string.Equals(normalizedPath, "agents.md", StringComparison.OrdinalIgnoreCase)
+        return string.Equals(normalizedPath, "AGENTS.md", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(normalizedPath, "agents.md", StringComparison.OrdinalIgnoreCase)
             || string.Equals(normalizedPath, "claude.md", StringComparison.OrdinalIgnoreCase)
             || string.Equals(normalizedPath, "gemini.md", StringComparison.OrdinalIgnoreCase);
     }

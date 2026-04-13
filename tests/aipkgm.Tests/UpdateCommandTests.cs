@@ -45,7 +45,7 @@ public sealed class UpdateCommandTests
         Directory.CreateDirectory(Path.GetDirectoryName(indexPath)!);
         File.WriteAllText(indexPath, """
         {
-          "packages": []
+          "packages": {}
         }
         """);
 
@@ -108,12 +108,13 @@ public sealed class UpdateCommandTests
         Directory.CreateDirectory(Path.GetDirectoryName(indexPath)!);
         File.WriteAllText(indexPath, """
         {
-          "packages": [
-            {
-              "id": "company.bundle",
-              "version": "1.2.4"
-            }
-          ]
+          "packages": {
+            "company.bundle": [
+              {
+                "version": "1.2.4"
+              }
+            ]
+          }
         }
         """);
 
@@ -125,7 +126,7 @@ public sealed class UpdateCommandTests
             {
               "PackageId": "company.bundle",
               "PackageVersion": "1.2.3",
-              "Target": "copilot",
+              "Target": "github-copilot/vs-code",
               "PackagePath": "./packages/company.bundle.1.2.3.aipkg",
               "Files": [
                 {

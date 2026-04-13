@@ -6,6 +6,7 @@ This directory contains the working documentation for `aipkgm`.
 
 - [Artifact taxonomy and roadmap](concepts/artifacts.md) — current supported artifact kinds, detection rules, metadata, gaps, and the proposed evolution plan.
 - [Agent model](concepts/agents.md) — placement, role, applicability, and proposed v2 schema for agent artifacts.
+- [Target model](concepts/targets.md) — why a target should be modeled as host plus product, and where capabilities fit.
 
 ## Commands
 

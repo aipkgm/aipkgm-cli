@@ -34,7 +34,16 @@ internal sealed class InstallationStateStore
 
         using var stream = File.OpenRead(stateFilePath);
         var state = JsonSerializer.Deserialize<InstallationState>(stream, _serializerOptions);
-        return state ?? new InstallationState([]);
+        if (state is null)
+        {
+            return new InstallationState([]);
+        }
+
+        var normalizedPackages = state.Packages
+            .Select(static package => package with { Target = InstallTargetResolver.Normalize(package.Target) })
+            .ToList();
+
+        return new InstallationState(normalizedPackages);
     }
 
     public void Write(string repositoryPath, InstallationState state)

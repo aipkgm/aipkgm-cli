@@ -5,7 +5,7 @@
 ## Synopsis
 
 ```
-aipkgm repository <list|add|update|remove|rm> [options]
+aipkgm repository <init|list|add|update|remove|rm> [options]
 ```
 
 ## Description
@@ -15,6 +15,23 @@ The `repository` command manages the global aliases used by commands such as [`a
 local repository path stored in `aipkgm.config.json`.
 
 ## Sub-commands
+
+### `init`
+
+Initializes a repository for AI package consumption and can optionally register it under an alias.
+
+#### Synopsis
+
+```shell
+aipkgm repository init [--path <directory>] [--register-as <name>]
+```
+
+#### Options
+
+| Option | Short | Required | Default | Description |
+|--------|-------|----------|---------|-------------|
+| `--path <directory>` | `-p` | No | Current directory | Repository path to initialize. |
+| `--register-as <name>` | `-r` | No | — | Register the initialized repository under a reusable alias. |
 
 ### `list`
 
@@ -92,6 +109,18 @@ The alias `rm` is also supported.
 aipkgm repository list
 ```
 
+### Initialize the current repository
+
+```shell
+aipkgm repository init
+```
+
+### Initialize and register a repository alias
+
+```shell
+aipkgm repository init --path /home/user/my-project --register-as my-project
+```
+
 ### Add a repository alias
 
 ```shell
@@ -121,6 +150,8 @@ aipkgm repository remove --name my-project
 
 | Condition | Message | Resolution |
 |-----------|---------|------------|
+| Repository directory not found on `init` | `Repository directory not found: '<path>'.` | Verify the repository path exists before initializing it. |
+| Empty `--register-as` value | `Option '--register-as' cannot be empty.` | Provide a non-empty alias or omit the option. |
 | Duplicate alias on `add` | `Repository alias already exists: <name>` | Use another name or run `update`. |
 | Missing alias on `update` or `remove` | `Repository alias not found: <name>` | Check the alias name with `list` first. |
 | Invalid alias name | `Repository alias '<name>' has invalid name. Supported characters: letters, digits, '-', '_' and '.'.` | Use a portable alias name. |
