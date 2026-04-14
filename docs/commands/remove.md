@@ -14,7 +14,7 @@ The `remove` command deletes artifacts previously installed by [`aipkgm add`](ad
 `.aipkgm/installations.json`, resolves the tracked package installation, validates the tracked paths,
 deletes the tracked content, and updates installation state.
 
-The repository must be initialized with [`aipkgm init`](init.md) before package state can be removed.
+The repository must be initialized with [`aipkgm repository init`](repository.md#init) before package state can be removed.
 
 ## Options
 
@@ -74,7 +74,7 @@ Missing tracked files are treated as already absent and are removed from install
 | Package not installed | `Package '<id>' is not installed.` | Check installed packages with [`aipkgm status`](status.md). |
 | Multiple targets | `Package '<id>' is installed for multiple targets. Specify '--target'.` | Re-run with `--target`. |
 | Modified tracked content | `Tracked content was modified ... Re-run with '--force' to remove anyway.` | Restore the tracked content or use `--force`. |
-| Repository not initialized | `Repository is not initialized. Run 'aipkgm init --path <path>'.` | Run [`aipkgm init`](init.md) first. |
+| Repository not initialized | `Repository is not initialized. Run 'aipkgm repository init --path <path>'.` | Run [`aipkgm repository init`](repository.md#init) first. |
 
 ## See also
 

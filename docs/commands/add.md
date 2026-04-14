@@ -19,7 +19,7 @@ destinations for the selected target, and copies artifacts to those destinations
 The canonical reference for artifact kinds, metadata, and installation semantics is
 [`docs/concepts/artifacts.md`](../concepts/artifacts.md).
 
-The repository must be initialized with [`aipkgm init`](init.md) before packages can be added.
+The repository must be initialized with [`aipkgm repository init`](repository.md#init) before packages can be added.
 Installation state is recorded in `.aipkgm/installations.json` for future updates.
 
 ## Options
@@ -114,11 +114,11 @@ aipkgm add -k ./packages/csharp-development.aipkg -p . -t github-copilot/vs-code
 | Unsupported `--source` with local package | `Option '--source' is only supported when installing by package id.` | Remove `--source` when using `--package`. |
 | Unsupported `--version` with local package | `Option '--version' is only supported when installing by package id.` | Remove `--version` when using `--package`. |
 | Conflicting repository selectors | `Specify either '--path' or '--repository', not both.` | Provide only one repository selector. |
-| Unknown repository alias | `Repository alias '<name>' is not configured.` | Register the repository first with [`aipkgm init`](init.md). |
+| Unknown repository alias | `Repository alias '<name>' is not configured.` | Register the repository first with [`aipkgm repository init`](repository.md#init) or [`aipkgm repository add`](repository.md#add). |
 | Unknown source | `Source '<name>' is not configured.` | Register the source first with [`aipkgm source add`](source.md). |
 | Package not found in source | `Package '<id>' was not found in source '<name>'.` | Verify the package ID and source contents. |
 | Package version not found in source | `Package '<id>' version '<version>' was not found in source '<name>'.` | Choose an available version or omit `--version` to install the latest one. |
-| Repository not initialized | `Repository is not initialized. Run 'aipkgm init --path <path>'.` | Run [`aipkgm init`](init.md) first. |
+| Repository not initialized | `Repository is not initialized. Run 'aipkgm repository init --path <path>'.` | Run [`aipkgm repository init`](repository.md#init) first. |
 | Invalid target | `Install target '<name>' is invalid.` | Use the canonical `product/host` form with portable segments. |
 | Destination collision | *(collision details)* | Resolve conflicting files before installing. |
 
@@ -131,7 +131,7 @@ Global agent files are target-independent and are written to repository root.
 
 ## See also
 
-- [`aipkgm init`](init.md) — Initialize a repository before adding packages.
+- [`aipkgm repository init`](repository.md#init) — Initialize a repository before adding packages.
 - [`aipkgm repository`](repository.md) — Manage the aliases accepted by `--repository`.
 - [`aipkgm update`](update.md) — Update previously installed packages.
 - [`aipkgm bundle`](bundle.md) — Generate a bundle definition for package creation.

@@ -11,7 +11,7 @@ aipkgm repository <init|list|add|update|remove|rm> [options]
 ## Description
 
 The `repository` command manages the global aliases used by commands such as [`aipkgm add`](add.md),
-[`aipkgm update`](update.md), and [`aipkgm init`](init.md). Repository aliases map a stable name to a
+[`aipkgm update`](update.md), and [`aipkgm repository init`](#init). Repository aliases map a stable name to a
 local repository path stored in `aipkgm.config.json`.
 
 ## Sub-commands
@@ -158,6 +158,5 @@ aipkgm repository remove --name my-project
 
 ## See also
 
-- [`aipkgm init`](init.md) — Initialize and optionally register a repository alias.
 - [`aipkgm add`](add.md) — Install a package into a registered repository.
 - [`aipkgm update`](update.md) — Scan a registered repository for package updates.

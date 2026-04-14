@@ -69,10 +69,10 @@ aipkgm status --json
 | Condition | Message | Resolution |
 |-----------|---------|------------|
 | Repository directory not found | `Repository directory not found: '<path>'.` | Verify the repository path exists. |
-| Repository not initialized | `Repository is not initialized. Run 'aipkgm init --path <path>'.` | Initialize the repository first. |
+| Repository not initialized | `Repository is not initialized. Run 'aipkgm repository init --path <path>'.` | Initialize the repository first with [`aipkgm repository init`](repository.md#init). |
 
 ## See also
 
 - [`aipkgm add`](add.md) — Install packages tracked by status.
 - [`aipkgm update`](update.md) — Update installed packages in a repository.
-- [`aipkgm init`](init.md) — Initialize a repository before package installation.
+- [`aipkgm repository init`](repository.md#init) — Initialize a repository before package installation.

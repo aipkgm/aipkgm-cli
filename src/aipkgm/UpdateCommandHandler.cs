@@ -35,7 +35,7 @@ internal sealed class UpdateCommandHandler
         var stateDirectoryPath = Path.Combine(repositoryPath, ".aipkgm");
         if (!Directory.Exists(stateDirectoryPath))
         {
-            throw new InvalidOperationException($"Repository is not initialized. Run 'aipkgm init --path {repositoryPath}'.");
+            throw new InvalidOperationException($"Repository is not initialized. Run 'aipkgm repository init --path {repositoryPath}'.");
         }
 
         _sourceStore.EnsureInitialized();

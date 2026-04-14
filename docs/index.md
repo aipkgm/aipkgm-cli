@@ -14,7 +14,6 @@ This directory contains the working documentation for `aipkgm`.
 - [bundle](commands/bundle.md)
 - [discover](commands/discover.md)
 - [index](commands/index.md)
-- [init](commands/init.md)
 - [inspect](commands/inspect.md)
 - [list](commands/list.md)
 - [pack](commands/pack.md)

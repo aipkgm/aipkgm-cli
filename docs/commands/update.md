@@ -14,7 +14,7 @@ The `update` command scans configured package sources for newer versions of inst
 It compares the versions recorded in the installation state against the latest versions available
 in the package indexes.
 
-The repository must be initialized with [`aipkgm init`](init.md) and have at least one
+The repository must be initialized with [`aipkgm repository init`](repository.md#init) and have at least one
 configured source (see [`aipkgm source`](source.md)).
 
 ## Options
@@ -65,9 +65,9 @@ aipkgm update --repository my-project
 
 | Condition | Message | Resolution |
 |-----------|---------|------------|
-| Repository not initialized | `Repository is not initialized. Run 'aipkgm init --path <path>'.` | Run [`aipkgm init`](init.md) first. |
+| Repository not initialized | `Repository is not initialized. Run 'aipkgm repository init --path <path>'.` | Run [`aipkgm repository init`](repository.md#init) first. |
 | Conflicting repository selectors | `Specify either '--path' or '--repository', not both.` | Provide only one repository selector. |
-| Unknown repository alias | `Repository alias '<name>' is not configured.` | Register the repository first with [`aipkgm init`](init.md). |
+| Unknown repository alias | `Repository alias '<name>' is not configured.` | Register the repository first with [`aipkgm repository init`](repository.md#init) or [`aipkgm repository add`](repository.md#add). |
 | No sources configured | *(empty source list)* | Add a source with [`aipkgm source add`](source.md). |
 | Source unreachable | *(I/O or HTTP error)* | Verify the source URL or file path is accessible. |
 

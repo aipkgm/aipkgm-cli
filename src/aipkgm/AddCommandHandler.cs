@@ -50,7 +50,7 @@ internal sealed class AddCommandHandler
         var stateDirectoryPath = Path.Combine(repositoryPath, ".aipkgm");
         if (!Directory.Exists(stateDirectoryPath))
         {
-            throw new InvalidOperationException($"Repository is not initialized. Run 'aipkgm init --path {repositoryPath}'.");
+            throw new InvalidOperationException($"Repository is not initialized. Run 'aipkgm repository init --path {repositoryPath}'.");
         }
 
         var install = ResolvePackageInstallation(options, repositoryPath);
