@@ -55,7 +55,7 @@ public static class CliEntrypoint
         Console.WriteLine("Commands:");
         foreach (var command in _commandList)
         {
-            Console.WriteLine($"  {command.Name,-8} {command.Description}");
+            Console.WriteLine($"  {command.Name,-16} {command.Description}");
         }
     }
 
